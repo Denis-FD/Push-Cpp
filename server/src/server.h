@@ -17,6 +17,11 @@ class IPush {
     std::string payload;
 };
 
+class ClientSession {
+public:
+    void enqueue(/*PushMessage msg*/);
+};
+
 class IClient {
 
 };
