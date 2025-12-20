@@ -68,6 +68,7 @@ cmakedeps_macros.cmake
 !CMakeLists.txt
 
 # IDE specific files
+.clang-format
 
 ## Visual Studio Code
 .vscode/
