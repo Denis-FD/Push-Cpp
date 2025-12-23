@@ -6,14 +6,18 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
+find_package(Boost REQUIRED COMPONENTS system)
 find_package(SQLite3 REQUIRED)
 
 include(CTest)
 enable_testing()
 
 # paths
-set(SERVER_SRC_DIR  "${CMAKE_CURRENT_SOURCE_DIR}/server/src")
-set(SERVER_TEST_DIR "${CMAKE_CURRENT_SOURCE_DIR}/server/tests")
+set(NETWORK_SERVER_DIR "${CMAKE_CURRENT_SOURCE_DIR}/network/server")
+set(NETWORK_CLIENT_DIR "${CMAKE_CURRENT_SOURCE_DIR}/network/client")
+
+add_subdirectory(network/server)
+add_subdirectory(network/client)
 
 # server
 file(GLOB_RECURSE SERVER_SRC_FILES CONFIGURE_DEPENDS ${SERVER_SRC_DIR}/*.cpp)
