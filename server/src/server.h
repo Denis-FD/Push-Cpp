@@ -1,51 +1,57 @@
-#include <string>
+#pragma once
 
+#include <string>
+#include <memory>
+
+// =====================
+// Enums
+// =====================
 enum PushType {
     Type1,
     Type2
 };
 
-enum PushPriority{
+enum PushPriority {
     Notification,
     Warning,
     Alert
 };
 
+// =====================
+// Push message
+// =====================
 class IPush {
+public:
     PushType type;
     PushPriority priority;
     std::string payload;
+
+    IPush(PushType t, PushPriority p, std::string payload);
 };
 
-class ClientSession {
-public:
-    void enqueue(/*PushMessage msg*/);
-};
-
-class IClient {
-
-};
-
-class IDatabaseManager {
-
-};
-
+// =====================
+// Dispatcher interface
+// =====================
 class IDispatcher {
-    void Post(/*IPush*/);
-    void Stop();
+public:
+    virtual ~IDispatcher() = default;
+    virtual void Post(std::shared_ptr<IPush> push) = 0;
+    virtual void Stop() = 0;
 };
 
-class ClientRegistry {
-    /*get active clients*/
-};
-
+// =====================
+// Server
+// =====================
 class Server {
 public:
-    std::string start() {
-        return "Server started";
-    }
+    Server();
+    ~Server();
 
-    std::string stop() {
-        return "Server stopped";
-    }
+    std::string start();
+    std::string stop();
+
+    void PostPushNotification(std::shared_ptr<IPush> push);
+
+private:
+    std::unique_ptr<IDispatcher> dispatcher_;
 };

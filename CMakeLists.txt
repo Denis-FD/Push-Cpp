@@ -33,7 +33,7 @@ if(BUILD_TESTING)
     find_package(GTest REQUIRED)
 
     file(GLOB_RECURSE SERVER_TEST_FILES CONFIGURE_DEPENDS ${SERVER_TEST_DIR}/*.cpp)
-    add_executable(server_tests ${SERVER_TEST_FILES})
+    add_executable(server_tests ${SERVER_TEST_FILES} ${SERVER_SRC_DIR}/server.cpp)
     target_include_directories(server_tests PRIVATE "${SERVER_SRC_DIR}")
     target_link_libraries(server_tests PRIVATE GTest::gtest GTest::gmock)
 
