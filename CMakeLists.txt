@@ -13,20 +13,17 @@ include(CTest)
 enable_testing()
 
 # paths
-#set(NETWORK_SERVER_DIR "${CMAKE_CURRENT_SOURCE_DIR}/network/server")
-#set(NETWORK_CLIENT_DIR "${CMAKE_CURRENT_SOURCE_DIR}/network/client")
-
 set(SERVER_SRC_DIR  "${CMAKE_CURRENT_SOURCE_DIR}/server/src")
 set(SERVER_TEST_DIR "${CMAKE_CURRENT_SOURCE_DIR}/server/tests")
 
-#add_subdirectory(network/server)
-#add_subdirectory(network/client)
+# network
+add_subdirectory(network)
 
 # server
 file(GLOB_RECURSE SERVER_SRC_FILES CONFIGURE_DEPENDS ${SERVER_SRC_DIR}/*.cpp)
 add_executable(push_server ${SERVER_SRC_FILES})
 target_include_directories(push_server PRIVATE "${SERVER_SRC_DIR}")
-target_link_libraries(push_server PRIVATE SQLite::SQLite3)
+target_link_libraries(push_server PRIVATE Boost::boost ${Boost_SYSTEM_LIBRARY} SQLite::SQLite3)
 
 # tests
 if(BUILD_TESTING)
