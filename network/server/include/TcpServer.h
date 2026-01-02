@@ -1,43 +1,40 @@
 #pragma once
 
-#include "Types.h"
-#include "TcpSession.h"
-
 #include <boost/asio.hpp>
-#include <vector>
 #include <map>
+#include <vector>
 
-namespace server
-{
-    using boost::asio::ip::tcp;
+#include "TcpSession.h"
+#include "Types.h"
 
-    class TcpServer
-    {
-    public:
-        TcpServer(boost::asio::io_context &io_context, unsigned short port);
+namespace server {
+using boost::asio::ip::tcp;
 
-        void setCallbacks(
-            OnSessionConnectedCallback onConnected,
-            OnSessionDisconnectedCallback onDisconnected,
-            OnDataReceivedCallback onDataReceived);
+class TcpServer {
+public:
+    TcpServer(boost::asio::io_context& io_context, unsigned short port);
 
-        void start();
-        void stop();
+    void setCallbacks(OnSessionConnectedCallback onConnected,
+                      OnSessionDisconnectedCallback onDisconnected,
+                      OnDataReceivedCallback onDataReceived);
 
-        void broadcast(const std::vector<uint8_t> &data);
+    void start();
+    void stop();
 
-    private:
-        void doAccept();
-        void removeSession(SessionId id);
+    void broadcast(const std::vector<uint8_t>& data);
 
-        boost::asio::io_context &io_context_;
-        tcp::acceptor acceptor_;
-        SessionId nextSessionId_;
+private:
+    void doAccept();
+    void removeSession(SessionId id);
 
-        std::map<SessionId, std::shared_ptr<ClientSession>> sessions_;
+    boost::asio::io_context& io_context_;
+    tcp::acceptor acceptor_;
+    SessionId nextSessionId_;
 
-        OnSessionConnectedCallback onConnected_;
-        OnSessionDisconnectedCallback onDisconnected_;
-        OnDataReceivedCallback onDataReceived_;
-    };
-} // namespace server
+    std::map<SessionId, std::shared_ptr<ClientSession>> sessions_;
+
+    OnSessionConnectedCallback onConnected_;
+    OnSessionDisconnectedCallback onDisconnected_;
+    OnDataReceivedCallback onDataReceived_;
+};
+}  // namespace server

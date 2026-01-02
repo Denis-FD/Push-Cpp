@@ -1,39 +1,41 @@
 #pragma once
 
-#include "Types.h"
-
 #include <boost/asio.hpp>
 #include <memory>
 
-namespace server
-{
-    using boost::asio::ip::tcp;
+#include "Types.h"
 
-    class ClientSession : public std::enable_shared_from_this<ClientSession>
-    {
-    public:
-        ClientSession(tcp::socket socket, SessionId id);
+namespace server {
+using boost::asio::ip::tcp;
 
-        void start();
-        void asyncSend(const std::vector<uint8_t> &data);
-        void close();
+class ClientSession : public std::enable_shared_from_this<ClientSession> {
+public:
+    ClientSession(tcp::socket socket, SessionId id);
 
-        SessionId getId() const { return id_; }
-        bool isConnected() const { return socket_.is_open(); }
+    void start();
+    void asyncSend(const std::vector<uint8_t>& data);
+    void close();
 
-        void setOnDisconnect(std::function<void(SessionId)> callback);
-        void setOnDataReceived(OnDataReceivedCallback callback);
+    SessionId getId() const {
+        return id_;
+    }
+    bool isConnected() const {
+        return socket_.is_open();
+    }
 
-    private:
-        void doRead();
-        void doWrite();
+    void setOnDisconnect(std::function<void(SessionId)> callback);
+    void setOnDataReceived(OnDataReceivedCallback callback);
 
-        tcp::socket socket_;
-        SessionId id_;
-        std::vector<uint8_t> readBuffer_;
-        std::vector<uint8_t> writeBuffer_;
+private:
+    void doRead();
+    void doWrite();
 
-        std::function<void(SessionId)> onDisconnect_;
-        OnDataReceivedCallback onDataReceived_;
-    };
-} // namespace server
+    tcp::socket socket_;
+    SessionId id_;
+    std::vector<uint8_t> readBuffer_;
+    std::vector<uint8_t> writeBuffer_;
+
+    std::function<void(SessionId)> onDisconnect_;
+    OnDataReceivedCallback onDataReceived_;
+};
+}  // namespace server

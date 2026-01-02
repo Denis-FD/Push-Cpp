@@ -1,22 +1,19 @@
-#include "TcpClient.h"
-#include <iostream>
 #include <csignal>
+#include <iostream>
 
-boost::asio::io_context *g_io_context = nullptr;
+#include "TcpClient.h"
 
-void signalHandler(int signal)
-{
-    if (g_io_context)
-    {
+boost::asio::io_context* g_io_context = nullptr;
+
+void signalHandler(int signal) {
+    if (g_io_context) {
         std::cout << "\n[App] Shutting down..." << std::endl;
         g_io_context->stop();
     }
 }
 
-int main()
-{
-    try
-    {
+int main() {
+    try {
         boost::asio::io_context io_context;
         g_io_context = &io_context;
 
@@ -24,19 +21,21 @@ int main()
 
         client::TcpClient client(io_context, "localhost", "8080");
 
-        client.setOnConnected([]()
-                              { std::cout << "[App] Successfully connected to server" << std::endl; });
+        client.setOnConnected([]() {
+            std::cout << "[App] Successfully connected to server" << std::endl;
+        });
 
-        client.setOnDisconnected([]()
-                                 { std::cout << "[App] Disconnected from server" << std::endl; });
+        client.setOnDisconnected([]() {
+            std::cout << "[App] Disconnected from server" << std::endl;
+        });
 
-        client.setOnDataReceived([](const std::vector<uint8_t> &data)
-                                 {
+        client.setOnDataReceived([](const std::vector<uint8_t>& data) {
             std::cout << "[App] Received message: ";
             for (auto byte : data) {
                 std::cout << static_cast<char>(byte);
             }
-            std::cout << std::endl; });
+            std::cout << std::endl;
+        });
 
         client.connect();
 
@@ -45,9 +44,7 @@ int main()
         io_context.run();
 
         client.close();
-    }
-    catch (std::exception &e)
-    {
+    } catch (std::exception& e) {
         std::cerr << "[App] Exception: " << e.what() << std::endl;
     }
 
