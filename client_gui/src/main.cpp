@@ -1,10 +1,9 @@
-#include "auth.h"
-
 #include <QApplication>
 #include <memory.h>
 
-int main(int argc, char *argv[])
-{
+#include "auth.h"
+
+int main(int argc, char* argv[]) {
     QApplication a(argc, argv);
 
     Auth* auth = new Auth();

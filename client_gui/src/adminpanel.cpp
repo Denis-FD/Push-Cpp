@@ -1,8 +1,9 @@
 #include "adminpanel.h"
-#include "ui_adminpanel.h"
 
 #include <QDebug>
 #include <QMessageBox>
+
+#include "ui_adminpanel.h"
 
 AdminPanel::AdminPanel(QWidget* parent) : QWidget(parent), ui(new Ui::AdminPanel) {
     ui->setupUi(this);
@@ -13,8 +14,7 @@ AdminPanel::~AdminPanel() {
     delete ui;
 }
 
-void AdminPanel::on_btnPushMessage_clicked()
-{
+void AdminPanel::on_btnPushMessage_clicked() {
     QString message = ui->txtMessage->toPlainText().trimmed();
 
     if (message.isEmpty()) {
@@ -26,4 +26,3 @@ void AdminPanel::on_btnPushMessage_clicked()
 
     ui->txtMessage->clear();
 }
-

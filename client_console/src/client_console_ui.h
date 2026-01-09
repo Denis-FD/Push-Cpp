@@ -1,17 +1,17 @@
 #pragma once
 
-
 #include <string>
 #include <vector>
+
 #include "fake_push_client.h"
 
 namespace ConsoleColor {
-    inline constexpr const char* RESET = "\033[0m";
-    inline constexpr const char* CYAN = "\033[36m";
-    inline constexpr const char* GREEN = "\033[32m";
-    inline constexpr const char* YELLOW = "\033[33m";
-    inline constexpr const char* BR_RED = "\033[91m";
-}
+inline constexpr const char* RESET = "\033[0m";
+inline constexpr const char* CYAN = "\033[36m";
+inline constexpr const char* GREEN = "\033[32m";
+inline constexpr const char* YELLOW = "\033[33m";
+inline constexpr const char* BR_RED = "\033[91m";
+}  // namespace ConsoleColor
 
 using PushHistory = std::vector<PushMessage>;
 
@@ -35,10 +35,7 @@ public:
     size_t historySize() const;
 
 private:
-    enum class ConsoleMsgType {
-        System,
-        Error
-    };
+    enum class ConsoleMsgType { System, Error };
 
     struct ConsoleMsgStyle {
         const char* label;
@@ -51,7 +48,7 @@ private:
     static constexpr ConsoleMsgStyle styleFor(ConsoleMsgType t);
 
     void processCommand(const std::string& cmd);
-    // command handlers    
+    // command handlers
     void handleConnect();
     void handleLogin();
     void handleSend();
@@ -68,17 +65,14 @@ private:
     std::string formatPush(const PushMessage& msg) const;
     void printMsg(ConsoleMsgType type, const std::string& msg);
 
-    IPushClient& client_;    
+    IPushClient& client_;
     bool running_ = true;
 
-    //TO DO (Stas B.) Implement in client class method "isConnected()" and call that instead
+    // TO DO (Stas B.) Implement in client class method "isConnected()" and call that instead
     bool wasConnected_ = false;
 
-    //TO DO (Stas B.) Most likely, in the future, we will need to move to a hash table, with timestamps as keys.
+    // TO DO (Stas B.) Most likely, in the future, we will need to move to a hash table, with timestamps as keys.
     std::vector<PushMessage> sessionHistory_;
 };
 
-} // namespace console_ui
-
-
-
+}  // namespace console_ui

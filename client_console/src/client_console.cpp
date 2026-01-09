@@ -6,5 +6,3 @@ int main() {
     ui.run();
     return 0;
 }
-
-

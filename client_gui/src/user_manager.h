@@ -1,15 +1,14 @@
 #ifndef USER_MANAGER_H
 #define USER_MANAGER_H
 
-#include "client_lib.h"
-
 #include <QString>
+
+#include "client_lib.h"
 
 namespace user_manager {
 
-//Заглушка. На клиенте не доделано
-struct User
-{
+// Заглушка. На клиенте не доделано
+struct User {
     QString username;
     client_lib::ClientType clientType;
 
@@ -22,12 +21,10 @@ struct User
     }
 };
 
-inline QString GetClietTypeStr(const client_lib::ClientType& clientType)
-{
+inline QString GetClietTypeStr(const client_lib::ClientType& clientType) {
     QString clientTypeStr;
 
-    switch(clientType)
-    {
+    switch (clientType) {
         case client_lib::ClientType::Admin:
             clientTypeStr = "Администратор";
             break;
@@ -43,6 +40,6 @@ inline QString GetClietTypeStr(const client_lib::ClientType& clientType)
 
     return clientTypeStr;
 }
-}
+}  // namespace user_manager
 
 #endif  // USER_MANAGER_H

@@ -4,45 +4,33 @@
 #include <memory>
 #include <sstream>
 
-enum class UserRole {
-    Unknown,
-    User,
-    Admin
-};
+enum class UserRole { Unknown, User, Admin };
 
 inline std::ostream& operator<<(std::ostream& os, UserRole role) {
     switch (role) {
-    case UserRole::Unknown:
-        return os << "Unknown";
-    case UserRole::User:
-        return os << "User";
-    case UserRole::Admin:
-        return os << "Admin";
+        case UserRole::Unknown:
+            return os << "Unknown";
+        case UserRole::User:
+            return os << "User";
+        case UserRole::Admin:
+            return os << "Admin";
     }
     return os;
 }
 
-enum class PushType {
-    Type1,
-    Type2
-};
+enum class PushType { Type1, Type2 };
 
 inline std::ostream& operator<<(std::ostream& os, PushType t) {
     switch (t) {
-    case PushType::Type1:
-        return os << "TYPE1";
-    case PushType::Type2:
-        return os << "TYPE2";
+        case PushType::Type1:
+            return os << "TYPE1";
+        case PushType::Type2:
+            return os << "TYPE2";
     }
     return os << "UNK";
 }
 
-enum class PushPriority {
-    Low,
-    Normal,
-    High,
-    Urgent
-};
+enum class PushPriority { Low, Normal, High, Urgent };
 
 struct PushMessage {
     PushPriority priority;
@@ -68,20 +56,19 @@ class IPushClient {
 public:
     virtual ~IPushClient() = default;
 
-    virtual void setHandler(IMessageHandler* handler) = 0; 
+    virtual void setHandler(IMessageHandler* handler) = 0;
 
     virtual bool connect(const std::string& host, int port) = 0;
-    virtual void disconnect() = 0;  
+    virtual void disconnect() = 0;
     // TO DO (Stas B.) add this method in real client_lib virtual bool isConnected() const = 0;
     virtual void login(const std::string& login, const std::string& password) = 0;
     virtual void logout() = 0;
-   
+
     virtual void sendPush(const PushMessage& msg) = 0;
 
     virtual std::string connectionInfo() const = 0;
     virtual UserRole currentRole() const = 0;
 };
-
 
 class FakePushClient : public IPushClient {
 public:
@@ -107,16 +94,16 @@ public:
         }
 
         // hardcoded auth logic
-        if (login == "admin" && password == "password") {         
+        if (login == "admin" && password == "password") {
             role_ = UserRole::Admin;
-           
+
             handler_->onRoleChanged(role_);
             return;
         }
 
-        if (login == "user" && password == "password") {         
+        if (login == "user" && password == "password") {
             role_ = UserRole::User;
-           
+
             handler_->onRoleChanged(role_);
             return;
         }
@@ -135,13 +122,13 @@ public:
         }
 
         role_ = UserRole::Unknown;
-      
+
         handler_->onRoleChanged(role_);
     }
 
-
     bool connect(const std::string& /*host*/, int /*port*/) override {
-        if (!handler_) return false;
+        if (!handler_)
+            return false;
 
         if (connected_) {
             handler_->onError("Already connected");
@@ -154,7 +141,8 @@ public:
     }
 
     void disconnect() override {
-        if (!handler_) return;
+        if (!handler_)
+            return;
 
         if (!connected_) {
             handler_->onError("Not connected");
@@ -206,12 +194,6 @@ private:
     int port_ = 5555;
 };
 
-
 inline std::unique_ptr<IPushClient> createUser() {
     return std::make_unique<FakePushClient>();
-
 }
-
-
-
-

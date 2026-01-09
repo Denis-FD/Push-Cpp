@@ -1,28 +1,23 @@
 #include "server.h"
 
-#include <iostream>
-#include <queue>
-#include <mutex>
-#include <condition_variable>
-#include <thread>
 #include <atomic>
+#include <condition_variable>
+#include <iostream>
+#include <mutex>
+#include <queue>
+#include <thread>
 
 // =====================
 // IPush
 // =====================
-IPush::IPush(PushType t, PushPriority p, std::string payload)
-    : type(t),
-      priority(p),
-      payload(std::move(payload)) {}
+IPush::IPush(PushType t, PushPriority p, std::string payload) : type(t), priority(p), payload(std::move(payload)) {}
 
 // =====================
 // Dispatcher implementation
 // =====================
 class Dispatcher : public IDispatcher {
 public:
-    Dispatcher()
-        : stopped_(false),
-          processing_thread_(&Dispatcher::Process, this) {}
+    Dispatcher() : stopped_(false), processing_thread_(&Dispatcher::Process, this) {}
 
     ~Dispatcher() override {
         Stop();
@@ -32,18 +27,18 @@ public:
     }
 
     void Post(std::shared_ptr<IPush> push) override {
-		// TODO: Handle nullptr explicitly (logging / exception / error code).
+        // TODO: Handle nullptr explicitly (logging / exception / error code).
         if (!push) {
-            //TODO (i.khomich): figure out error logging for the server
-			//LOG_ERROR("push is null");
-            return; // nullptr игнорируем
+            // TODO (i.khomich): figure out error logging for the server
+            // LOG_ERROR("push is null");
+            return;  // nullptr игнорируем
         }
 
         {
             std::lock_guard<std::mutex> lock(queue_mutex_);
 
             if (stopped_) {
-                return; // после Stop новые push не принимаем
+                return;  // после Stop новые push не принимаем
             }
 
             push_queue_.push(std::move(push));
@@ -69,14 +64,12 @@ private:
 
             {
                 std::unique_lock<std::mutex> lock(queue_mutex_);
-                push_queue_condition_.wait(
-                    lock,
-                    [this] {
-                        return stopped_ || !push_queue_.empty();
-                    });
+                push_queue_condition_.wait(lock, [this] {
+                    return stopped_ || !push_queue_.empty();
+                });
 
                 if (stopped_ && push_queue_.empty()) {
-                    return; 
+                    return;
                 }
 
                 push = push_queue_.front();
@@ -88,13 +81,8 @@ private:
     }
 
     void Send(const std::shared_ptr<IPush>& push) {
-        std::cout << "Sending push: Type="
-                  << push->type
-                  << ", Priority="
-                  << push->priority
-                  << ", Payload="
-                  << push->payload
-                  << std::endl;
+        std::cout << "Sending push: Type=" << push->type << ", Priority=" << push->priority
+                  << ", Payload=" << push->payload << std::endl;
     }
 
 private:
@@ -108,8 +96,7 @@ private:
 // =====================
 // Server implementation
 // =====================
-Server::Server()
-    : dispatcher_(std::make_unique<Dispatcher>()) {}
+Server::Server() : dispatcher_(std::make_unique<Dispatcher>()) {}
 
 Server::~Server() = default;
 

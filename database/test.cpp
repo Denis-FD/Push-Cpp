@@ -9,7 +9,6 @@
 
 #include "push_storage.h"
 
-
 using namespace push_storage;
 using namespace std::literals;
 

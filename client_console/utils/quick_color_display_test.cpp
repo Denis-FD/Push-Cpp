@@ -1,14 +1,14 @@
 #include <iostream>
 
 namespace ConsoleColor {
-    constexpr const char* RESET = "\033[0m";    // Сброс стилей
-    constexpr const char* RED = "\033[31m";
-    constexpr const char* YELLOW = "\033[33m";
-    constexpr const char* GREEN = "\033[32m";
-    //constexpr const char* BLUE = "\033[34m";
-    constexpr const char* CYAN = "\033[36m";
-    //constexpr const char* BR_RED = "\033[91m";
-}
+constexpr const char* RESET = "\033[0m";  // Сброс стилей
+constexpr const char* RED = "\033[31m";
+constexpr const char* YELLOW = "\033[33m";
+constexpr const char* GREEN = "\033[32m";
+// constexpr const char* BLUE = "\033[34m";
+constexpr const char* CYAN = "\033[36m";
+// constexpr const char* BR_RED = "\033[91m";
+}  // namespace ConsoleColor
 
 int main() {
     // Примеры использования:
@@ -20,5 +20,3 @@ int main() {
 
     return 0;
 }
-
-

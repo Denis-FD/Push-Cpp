@@ -1,12 +1,12 @@
 #ifndef MAINWINDOW_H
 #define MAINWINDOW_H
 
-#include "user_manager.h"
-#include "adminpanel.h"
-
 #include <QMainWindow>
 #include <QTimer>
 #include <memory.h>
+
+#include "adminpanel.h"
+#include "user_manager.h"
 
 QT_BEGIN_NAMESPACE
 namespace Ui {
@@ -14,14 +14,15 @@ class MainWindow;
 }
 QT_END_NAMESPACE
 
-class MainWindow : public QMainWindow
-{
+class MainWindow : public QMainWindow {
     Q_OBJECT
 
 public:
-    MainWindow(QWidget *parent = nullptr);
-    MainWindow(std::shared_ptr<client_lib::ClientApp> client, const user_manager::User user, QWidget *parent = nullptr); //TODO Заглушка. Временно передаю User
-    ~MainWindow();    
+    MainWindow(QWidget* parent = nullptr);
+    MainWindow(std::shared_ptr<client_lib::ClientApp> client,
+               const user_manager::User user,
+               QWidget* parent = nullptr);  // TODO Заглушка. Временно передаю User
+    ~MainWindow();
 
 private slots:
     void on_btnLogOut_clicked();
@@ -32,8 +33,8 @@ private slots:
     void onPushNotification();
 
 private:
-    Ui::MainWindow *ui;
-    AdminPanel *adminPanel = nullptr;
+    Ui::MainWindow* ui;
+    AdminPanel* adminPanel = nullptr;
     user_manager::User user_;
     std::shared_ptr<client_lib::ClientApp> client_;
     std::unique_ptr<QTimer> notifyPushTimer_;
@@ -46,6 +47,6 @@ private:
     void disconnectFromServer();
     void pushMessage(const QString& message);
     void startPushNotifications();  // Запуск заглушки. Прием пуш-сообщений от сервера
-    void stopPushNotifications();   // Остановка заглушки
+    void stopPushNotifications();  // Остановка заглушки
 };
-#endif // MAINWINDOW_H
+#endif  // MAINWINDOW_H

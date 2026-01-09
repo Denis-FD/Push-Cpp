@@ -2,16 +2,9 @@
 
 #include <string>
 
-enum PushType {
-    Type1,
-    Type2
-};
+enum PushType { Type1, Type2 };
 
-enum PushPriority {
-    Notification,
-    Warning,
-    Alert
-};
+enum PushPriority { Notification, Warning, Alert };
 
 class IPush {
 public:

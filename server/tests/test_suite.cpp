@@ -1,18 +1,14 @@
 #include <gtest/gtest.h>
+
 #include "../src/server.h"
 #include "fake_client.h"
 #include "test_dispatcher.h"
 
-TEST(PushDispatcherTest, PushIsDeliveredToClient)
-{
+TEST(PushDispatcherTest, PushIsDeliveredToClient) {
     FakeClient client;
     TestDispatcher dispatcher(client);
 
-    auto push = std::make_shared<IPush>(
-        Type1,
-        Notification,
-        "Hello test"
-    );
+    auto push = std::make_shared<IPush>(Type1, Notification, "Hello test");
 
     dispatcher.Post(push);
 
@@ -20,8 +16,7 @@ TEST(PushDispatcherTest, PushIsDeliveredToClient)
     ASSERT_EQ(client.lastPush()->payload, "Hello test");
 }
 
-TEST(PushDispatcherTest, NullPushIsIgnored)
-{
+TEST(PushDispatcherTest, NullPushIsIgnored) {
     FakeClient client;
     TestDispatcher dispatcher(client);
 
@@ -30,8 +25,7 @@ TEST(PushDispatcherTest, NullPushIsIgnored)
     ASSERT_EQ(client.receivedCount(), 0);
 }
 
-TEST(PushDispatcherTest, MultiplePushesAreDelivered)
-{
+TEST(PushDispatcherTest, MultiplePushesAreDelivered) {
     FakeClient client;
     TestDispatcher dispatcher(client);
 
@@ -43,10 +37,9 @@ TEST(PushDispatcherTest, MultiplePushesAreDelivered)
     ASSERT_EQ(client.lastPush()->payload, "Three");
 }
 
-int main(int argc, char **argv)
-{
-  ::testing::InitGoogleTest(&argc, argv);
-  // ::testing::InitGoogleMock(&argc, argv);
+int main(int argc, char** argv) {
+    ::testing::InitGoogleTest(&argc, argv);
+    // ::testing::InitGoogleMock(&argc, argv);
 
-  return RUN_ALL_TESTS();
+    return RUN_ALL_TESTS();
 }

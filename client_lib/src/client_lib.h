@@ -1,5 +1,5 @@
 // client_lib.h
-//TODO (i.khomich): discuss with the team file storing logic - separate headers from src or not
+// TODO (i.khomich): discuss with the team file storing logic - separate headers from src or not
 
 #pragma once
 

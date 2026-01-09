@@ -1,13 +1,3 @@
-cmake_minimum_required(VERSION 3.16)
-
-project(PushServer LANGUAGES CXX)
-
-# ========================
-# C++ standard
-# ========================
-set(CMAKE_CXX_STANDARD 20)
-set(CMAKE_CXX_STANDARD_REQUIRED ON)
-
 # ========================
 # Server executable
 # ========================
@@ -38,8 +28,7 @@ FetchContent_MakeAvailable(googletest)
 # ========================
 # Tests executable
 # ========================
-enable_testing()
-
+ 
 add_executable(PushServerTests
     tests/test_suite.cpp
     tests/fake_client.h
@@ -63,4 +52,6 @@ add_test(
     NAME PushServerTests
     COMMAND PushServerTests
 )
+
+
 
