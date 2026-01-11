@@ -13,7 +13,4 @@ public:
     std::string payload;
 };
 
-enum class UserType {
-    User,
-    Admin
-};
+enum class UserType { User, Admin };

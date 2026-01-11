@@ -1,6 +1,6 @@
-﻿#include <string>
-#include <filesystem>
+﻿#include <filesystem>
 #include <iostream>
+#include <string>
 
 #include "sqlite_db.h"
 #include "test.h"
@@ -11,7 +11,7 @@ using namespace std::literals;
 int main() {
     auto exe_path = std::filesystem::current_path();
     std::string db_path = (exe_path / "push-cpp-server.db").string();
-    
+
     sqlite_db::Database db(db_path);
 
     std::cout << "TEST DB-003 BEGIN" << std::endl;
@@ -27,7 +27,7 @@ int main() {
 
     test_db::TestFull(db);
 
-    std::cout << "TEST DB-012 END" << std::endl;    
+    std::cout << "TEST DB-012 END" << std::endl;
 
     return 0;
 }

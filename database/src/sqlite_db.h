@@ -17,7 +17,7 @@ public:
     sqlite3* Handle() {
         return db_.get();
     }
-    
+
     // INSERT / UPDATE / DELETE
     template <typename... Params>
     bool ExecuteNonQuery(const std::string& query, Params&&... params) {

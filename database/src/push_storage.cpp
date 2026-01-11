@@ -13,7 +13,7 @@ using namespace std::literals;
 
 // tabs names and keys for unordered_maps with sql strings that return by the
 // functions GetSqlCreateTabQueries and GetSqlFillTabQueries
-constexpr std::string_view kPushEventsTableKey  = "PushEvents";
+constexpr std::string_view kPushEventsTableKey = "PushEvents";
 constexpr std::string_view kTypeIdTableKey = "TypeId";
 constexpr std::string_view kPriorityIdTableKey = "PriorityId";
 constexpr std::string_view kSenderIdTableKey = "SenderId";
@@ -90,31 +90,31 @@ std::unordered_map<std::string_view, std::string> const GetSqlCreateTabQueries()
 std::unordered_map<std::string_view, std::string> const GetSqlFillTabQueries() {
     std::unordered_map<std::string_view, std::string> sql_strings;
     sql_strings[kTypeIdTableKey] = std::format("INSERT INTO {} ({}, {}) VALUES ({}, '{}'), ({}, '{}');",
-                                           kTypeIdTableKey,
-                                           TYPE_ID,
-                                           TYPE_DESCRIPTION,
-                                           static_cast<int>(PushType::Type1),
-                                           TYPE1_DESCRIPTION,
-                                           static_cast<int>(PushType::Type2),
-                                           TYPE2_DESCRIPTION);
+                                               kTypeIdTableKey,
+                                               TYPE_ID,
+                                               TYPE_DESCRIPTION,
+                                               static_cast<int>(PushType::Type1),
+                                               TYPE1_DESCRIPTION,
+                                               static_cast<int>(PushType::Type2),
+                                               TYPE2_DESCRIPTION);
     sql_strings[kPriorityIdTableKey] = std::format("INSERT INTO {} ({}, {}) VALUES ({}, '{}'), ({}, '{}'), ({}, '{}');",
-                                               kPriorityIdTableKey,
-                                               PRIORITY_ID,
-                                               PRIORIY_DESCRIPTION,
-                                               static_cast<int>(PushPriority::Notification),
-                                               NOTIFICTION_DESCRIPTION,
-                                               static_cast<int>(PushPriority::Warning),
-                                               WARNING_DESCRIPTION,
-                                               static_cast<int>(PushPriority::Alert),
-                                               ALERT_DESCRIPTION);
+                                                   kPriorityIdTableKey,
+                                                   PRIORITY_ID,
+                                                   PRIORIY_DESCRIPTION,
+                                                   static_cast<int>(PushPriority::Notification),
+                                                   NOTIFICTION_DESCRIPTION,
+                                                   static_cast<int>(PushPriority::Warning),
+                                                   WARNING_DESCRIPTION,
+                                                   static_cast<int>(PushPriority::Alert),
+                                                   ALERT_DESCRIPTION);
     sql_strings[kSenderIdTableKey] = std::format("INSERT INTO {} ({}, {}) VALUES('{}', '{}'), ({}, '{}');",
-                                             kSenderIdTableKey,
-                                             SENDER_ID,
-                                             SENDER_DESCRIPTION,
-                                             TEST_SENDER_ID,
-                                             SENDER0,
-                                             ADMIN_SENDER_ID,
-                                             SENDER1);
+                                                 kSenderIdTableKey,
+                                                 SENDER_ID,
+                                                 SENDER_DESCRIPTION,
+                                                 TEST_SENDER_ID,
+                                                 SENDER0,
+                                                 ADMIN_SENDER_ID,
+                                                 SENDER1);
     return sql_strings;
 }
 
@@ -129,7 +129,7 @@ std::string ScreenQuote(const std::string& str) {
         return str;
     }
 
-    std::string res{}; 
+    std::string res{};
     res.reserve(str.size() + 1);
     size_t prev_quote_pos = 0;
 
@@ -140,7 +140,7 @@ std::string ScreenQuote(const std::string& str) {
         quote_pos = str.find(quote, quote_pos + 1);
 
     } while (quote_pos != str.npos);
-    
+
     res += str.substr(prev_quote_pos);
     return res;
 }
@@ -151,12 +151,12 @@ std::string GetCurrentTime() {
 
     std::tm tm_info;
 
-    //платформазависимость
-    #ifdef _WIN32
-        localtime_s(&tm_info, &time_t);
-    #else
-        localtime_r(&time_t, &tm_info);
-    #endif
+// платформазависимость
+#ifdef _WIN32
+    localtime_s(&tm_info, &time_t);
+#else
+    localtime_r(&time_t, &tm_info);
+#endif
 
     std::stringstream ss;
     ss << std::put_time(&tm_info, "%Y-%m-%d %H:%M:%S");

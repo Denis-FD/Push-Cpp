@@ -1,3 +1,5 @@
+#include "test.h"
+
 #include <cassert>
 #include <cstdio>
 #include <format>
@@ -8,7 +10,6 @@
 #include <vector>
 
 #include "push_storage.h"
-#include "test.h"
 
 using namespace push_storage;
 using namespace std::literals;

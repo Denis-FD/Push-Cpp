@@ -1,18 +1,15 @@
-﻿#include <stdexcept>
+﻿#include "sqlite_db.h"
 
-#include "sqlite_db.h"
+#include <stdexcept>
 
-namespace sqlite_db
-{
+namespace sqlite_db {
 
-Database::Database(const std::string& file_path)
-{
+Database::Database(const std::string& file_path) {
     sqlite3* raw_db = nullptr;
 
     int return_code = sqlite3_open(file_path.c_str(), &raw_db);
 
-    if (return_code != SQLITE_OK)
-    {
+    if (return_code != SQLITE_OK) {
         const std::string error_msg = sqlite3_errmsg(raw_db);
         throw std::runtime_error("Cannot open database : " + (error_msg.empty() ? "Unknown error" : error_msg));
     }
@@ -27,4 +24,4 @@ std::optional<std::string> Database::GetLastError() const {
     return std::nullopt;
 }
 
-}
+}  // namespace sqlite_db
