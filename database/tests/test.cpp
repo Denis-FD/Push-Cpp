@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "push_storage.h"
+#include "test.h"
 
 using namespace push_storage;
 using namespace std::literals;
@@ -45,7 +46,7 @@ void PrintError(std::unique_ptr<push_storage::IPushStorage>& push_storage) {
     }
 };
 
-void CreateAndFillDB(const std::string& db_name) {
+void test_db::CreateAndFillDB(const std::string& db_name) {
     auto push_storage = makeStorage(db_name);
 
     if (!push_storage->OpenDatabase()) {
@@ -63,7 +64,7 @@ void CreateAndFillDB(const std::string& db_name) {
     }
 }
 
-void PrintDBTab(const std::string& db_name) {
+void test_db::PrintDBTab(const std::string& db_name) {
     const std::string PUSH_EVENTS_TAB = "PushEvents"s;
     sqlite3* db;
     sqlite3_stmt* stmt;
@@ -93,7 +94,7 @@ void PrintDBTab(const std::string& db_name) {
     sqlite3_close(db);
 }
 
-bool TestSelectElementsType1() {
+bool test_db::TestSelectElementsType1() {
     std::cout << __FUNCTION__ << "..."s;
     std::ostringstream expected_res_out;
 
@@ -159,12 +160,4 @@ bool TestSelectElementsType1() {
 
     std::cout << " OK"s;
     return true;
-}
-
-int main() {
-    const std::string db_name = "push_events.db"s;
-    CreateAndFillDB(db_name);
-    PrintDBTab(db_name);
-
-    TestSelectElementsType1();
 }

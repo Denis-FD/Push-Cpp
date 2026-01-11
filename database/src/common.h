@@ -12,3 +12,8 @@ public:
     PushPriority priority;
     std::string payload;
 };
+
+enum class UserType {
+    User,
+    Admin
+};
