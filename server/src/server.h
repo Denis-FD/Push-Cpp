@@ -1,50 +1,45 @@
 #pragma once
 
-#include <memory>
-#include <string>
+#include <vector>
 
-// =====================
-// Enums
-// =====================
-enum PushType { Type1, Type2 };
+#include "dispatcher.h"
 
-enum PushPriority { Notification, Warning, Alert };
+using ClientsQueue = std::deque<std::shared_ptr<IClient>>;
 
-// =====================
-// Push message
-// =====================
-class IPush {
+// imitation of client class
+class Client : public IClient {
 public:
-    PushType type;
-    PushPriority priority;
-    std::string payload;
+    explicit Client(int id) : id_{id} {}
 
-    IPush(PushType t, PushPriority p, std::string payload);
+    void SendPush(std::shared_ptr<IPush> push) override {
+        received_pushes_.push_back(*push);
+    }
+
+    std::vector<IPush> GetReceivedPushes() const override {
+        return received_pushes_;
+    }
+
+    int GetId() const override {
+        return id_;
+    }
+
+private:
+    int id_;
+    std::vector<IPush> received_pushes_;
 };
 
-// =====================
-// Dispatcher interface
-// =====================
-class IDispatcher {
-public:
-    virtual ~IDispatcher() = default;
-    virtual void Post(std::shared_ptr<IPush> push) = 0;
-    virtual void Stop() = 0;
-};
-
-// =====================
-// Server
-// =====================
+// imitation of server class
 class Server {
 public:
-    Server();
+    Server(const ClientsQueue& clients) : clients_(clients), dispatcher_(dispatcher::makeDispatcher(clients)) {}
+
     ~Server();
 
-    std::string start();
-    std::string stop();
+    void StopBroadcast();
 
     void PostPushNotification(std::shared_ptr<IPush> push);
 
 private:
-    std::unique_ptr<IDispatcher> dispatcher_;
+    const ClientsQueue& clients_;
+    std::unique_ptr<dispatcher::IDispatcher> dispatcher_;
 };

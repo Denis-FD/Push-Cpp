@@ -4,7 +4,10 @@
 add_executable(PushServer
     src/main.cpp
     src/server.cpp
+    src/dispatcher.cpp    
     src/server.h
+    src/dispatcher.h
+    src/common.h
 )
 
 target_include_directories(PushServer
@@ -34,7 +37,10 @@ add_executable(PushServerTests
     tests/fake_client.h
     tests/test_dispatcher.h
     src/server.cpp
+    src/dispatcher.cpp    
     src/server.h
+    src/dispatcher.h
+    src/common.h
 )
 
 target_include_directories(PushServerTests
@@ -52,6 +58,3 @@ add_test(
     NAME PushServerTests
     COMMAND PushServerTests
 )
-
-
-

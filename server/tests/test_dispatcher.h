@@ -1,10 +1,11 @@
 #pragma once
+
 #include <memory>
 
-#include "../src/server.h"
+#include "../src/dispatcher.h"
 #include "fake_client.h"
 
-class TestDispatcher : public IDispatcher {
+class TestDispatcher : public dispatcher::IDispatcher {
 public:
     explicit TestDispatcher(FakeClient& client) : client_(client) {}
 
