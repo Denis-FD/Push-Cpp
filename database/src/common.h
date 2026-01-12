@@ -13,4 +13,26 @@ public:
     std::string payload;
 };
 
+/* =========================
+ * Тип пользователя
+ * ========================= */
 enum class UserType { User, Admin };
+
+/* =========================
+ * Типы серверных событий
+ * ========================= */
+enum class ServerEventType {
+    ClientConnected,
+    PushSent,
+    ClientDisconnected,
+    ClientReconnected,
+    ClientAuthorized,
+    PushAccepted,
+    ServerUp,
+    ServerDown
+};
+
+/* =========================
+ * Владелец события
+ * ========================= */
+enum class EventOwnerType { Server = 0, User = 1 };

@@ -47,7 +47,9 @@ void PrintError(std::unique_ptr<push_storage::IPushStorage>& push_storage) {
     }
 };
 
-void test_db::CreateAndFillDB(const std::string& db_name) {
+namespace test_db {
+
+void CreateAndFillDB(const std::string& db_name) {
     auto push_storage = makeStorage(db_name);
 
     if (!push_storage->OpenDatabase()) {
@@ -65,7 +67,7 @@ void test_db::CreateAndFillDB(const std::string& db_name) {
     }
 }
 
-void test_db::PrintDBTab(const std::string& db_name) {
+void PrintDBTab(const std::string& db_name) {
     const std::string PUSH_EVENTS_TAB = "PushEvents"s;
     sqlite3* db;
     sqlite3_stmt* stmt;
@@ -95,7 +97,7 @@ void test_db::PrintDBTab(const std::string& db_name) {
     sqlite3_close(db);
 }
 
-bool test_db::TestSelectElementsType1() {
+bool TestSelectElementsType1() {
     std::cout << __FUNCTION__ << "..."s;
     std::ostringstream expected_res_out;
 
@@ -162,3 +164,5 @@ bool test_db::TestSelectElementsType1() {
     std::cout << " OK"s;
     return true;
 }
+
+}  // namespace test_db
