@@ -1,60 +1,15 @@
-# ========================
-# Server executable
-# ========================
-add_executable(PushServer
-    src/main.cpp
+add_library(server_lib
     src/server.cpp
-    src/dispatcher.cpp    
-    src/server.h
-    src/dispatcher.h
-    src/common.h
+    src/dispatcher.cpp
 )
 
-target_include_directories(PushServer
-    PRIVATE src
+target_include_directories(server_lib PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/include
 )
 
-# ========================
-# GoogleTest (FetchContent)
-# ========================
-include(FetchContent)
+add_subdirectory(tests)
 
-FetchContent_Declare(
-    googletest
-    URL https://github.com/google/googletest/archive/refs/tags/v1.14.0.zip
-)
-
-set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
-
-FetchContent_MakeAvailable(googletest)
-
-# ========================
-# Tests executable
-# ========================
- 
-add_executable(PushServerTests
-    tests/test_suite.cpp
-    tests/fake_client.h
-    tests/test_dispatcher.h
-    src/server.cpp
-    src/dispatcher.cpp    
-    src/server.h
-    src/dispatcher.h
-    src/common.h
-)
-
-target_include_directories(PushServerTests
-    PRIVATE
-        src
-        tests
-)
-
-target_link_libraries(PushServerTests
-    PRIVATE
-        gtest_main
-)
-
-add_test(
-    NAME PushServerTests
-    COMMAND PushServerTests
-)
+option(SERVER_BUILD_EXAMPLES "Build server examples" OFF)
+if(SERVER_BUILD_EXAMPLES)
+  add_subdirectory(examples)
+endif()

@@ -1,49 +1,16 @@
-#include <algorithm>
-#include <gtest/gtest.h>
+#include "tests_utils.h"
 
-#include "../src/server.h"
-#include "fake_client.h"
-#include "test_dispatcher.h"
+#include <algorithm>
+#include <format>
+#include <iostream>
+#include <thread>
 
 using namespace std::literals;
 using namespace dispatcher;
 
-TEST(PushDispatcherTest, PushIsDeliveredToClient) {
-    FakeClient client;
-    TestDispatcher dispatcher(client);
-
-    auto push = std::make_shared<IPush>(PushType::Error, static_cast<PushPriority>(2), "Hello test", "Admin");
-
-    dispatcher.Post(push);
-
-    ASSERT_EQ(client.receivedCount(), 1);
-    ASSERT_EQ(client.lastPush()->payload, "Hello test");
-}
-
-TEST(PushDispatcherTest, NullPushIsIgnored) {
-    FakeClient client;
-    TestDispatcher dispatcher(client);
-
-    dispatcher.Post(nullptr);
-
-    ASSERT_EQ(client.receivedCount(), 0);
-}
-
-TEST(PushDispatcherTest, MultiplePushesAreDelivered) {
-    FakeClient client;
-    TestDispatcher dispatcher(client);
-
-    dispatcher.Post(std::make_shared<IPush>(PushType::Notification, static_cast<PushPriority>(0), "One", "user1"));
-    dispatcher.Post(std::make_shared<IPush>(PushType::Notification, static_cast<PushPriority>(1), "Two", "user2"));
-    dispatcher.Post(std::make_shared<IPush>(PushType::Notification, static_cast<PushPriority>(2), "Three", "user3"));
-
-    ASSERT_EQ(client.receivedCount(), 3);
-    ASSERT_EQ(client.lastPush()->payload, "Three");
-}
-
-// =====================
-// usefull functions for testing
-// =====================
+namespace tests_utils {
+namespace {
+// return push with random filling
 IPush GetRandomPush() {
     const std::vector<std::string> payloads = {"'Important': \"Check\" your 'security' settings"s,
                                                "'Reminder': It's \"time\" to complete the task"s,
@@ -70,6 +37,7 @@ IPush GetRandomPush() {
                  payloads[rand() % payloads.size()],
                  "admin"s};
 }
+}  // namespace
 
 // Create deque of clients with size equal to num
 std::deque<std::shared_ptr<IClient>> CreateClients(const uint32_t num) {
@@ -148,18 +116,4 @@ bool TestOrderOfPushes(const uint32_t pushes_num) {
     }
     return false;
 }
-
-TEST(PushDispatcherTest, AllPushIsDeliveredToClient) {
-    ASSERT_EQ(TestNumberOfReceivedPushes(4, 10), true);
-}
-
-TEST(PushDispatcherTest, TrueOrderOfSendingPushes) {
-    ASSERT_EQ(TestOrderOfPushes(10), true);
-}
-
-int main(int argc, char** argv) {
-    ::testing::InitGoogleTest(&argc, argv);
-    // ::testing::InitGoogleMock(&argc, argv);
-
-    return RUN_ALL_TESTS();
-}
+}  // namespace tests_utils

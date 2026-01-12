@@ -139,10 +139,7 @@ set(SERVER_TEST_DIR "${CMAKE_CURRENT_SOURCE_DIR}/server/tests")
 add_subdirectory(network)
 
 # server
-file(GLOB_RECURSE SERVER_SRC_FILES CONFIGURE_DEPENDS ${SERVER_SRC_DIR}/*.cpp)
-add_executable(push_server ${SERVER_SRC_FILES})
-target_include_directories(push_server PRIVATE "${SERVER_SRC_DIR}")
-target_link_libraries(push_server PRIVATE Boost::boost ${Boost_SYSTEM_LIBRARY} SQLite::SQLite3)
+add_subdirectory(server)
 
 add_library(deps_sqlite INTERFACE)
 target_link_libraries(deps_sqlite INTERFACE
@@ -196,7 +193,6 @@ if (BUILD_GUI)
 endif()
 
 add_subdirectory(client_lib)
-add_subdirectory(server)
 
 # database содержит add_test(), поэтому должен идти ПОСЛЕ enable_testing()
 add_subdirectory(database)
