@@ -23,26 +23,31 @@ void TcpServer::start() {
 }
 
 void TcpServer::stop() {
-    std::cout << "[Server] Stopping..." << std::endl;
-    acceptor_.close();
-    sessions_.clear();
+    boost::asio::post(io_context_, [this] {
+        std::cout << "[Server] Stopping..." << std::endl;
+
+        boost::system::error_code ec;
+        acceptor_.close(ec);
+        if (ec) {
+            std::cerr << "[Server] Acceptor close error: " << ec.message() << std::endl;
+        }
+
+        client_registry_.ClearAll();
+    });
 }
 
 void TcpServer::broadcast(const std::vector<uint8_t>& data) {
-    std::cout << "[Server] Broadcasting to " << sessions_.size() << " clients, " << data.size() << " bytes"
-              << std::endl;
+    auto send_msg = [&](SessionId id, const std::shared_ptr<ClientSession>& client) {
+        std::cout << "[Server] Sending to session " << id << "\n";
+        client->asyncSend(data);
+    };
 
-    for (auto& [id, session] : sessions_) {
-        if (session && session->isConnected()) {
-            std::cout << "[Server] Sending to session " << id << std::endl;
-            session->asyncSend(data);
-        }
-    }
+    client_registry_.ForEachClient(send_msg);
 }
 
 void TcpServer::removeSession(SessionId id) {
     std::cout << "[Server] Removing session " << id << std::endl;
-    sessions_.erase(id);
+    client_registry_.Remove(id);
 
     if (onDisconnected_) {
         onDisconnected_(id);
@@ -65,7 +70,7 @@ void TcpServer::doAccept() {
 
             session->setOnDataReceived(onDataReceived_);
 
-            sessions_[id] = session;
+            client_registry_.Add(session);
 
             if (onConnected_) {
                 onConnected_(id, session);
@@ -76,8 +81,14 @@ void TcpServer::doAccept() {
             std::cerr << "[Server] Accept error: " << ec.message() << std::endl;
         }
 
-        doAccept();
+        if (acceptor_.is_open()) {
+            doAccept();
+        }
     });
+}
+
+size_t TcpServer::ActiveClientsCount() const {
+    return client_registry_.ActiveClientsCount();
 }
 
 }  // namespace server

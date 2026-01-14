@@ -1,4 +1,5 @@
 add_library(network_server_lib
+    src/ClientRegistry.cpp
     src/TcpServer.cpp
     src/TcpSession.cpp
 )

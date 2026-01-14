@@ -1,0 +1,35 @@
+#include "ClientRegistry.h"
+
+namespace server {
+
+void ClientRegistry::Add(const std::shared_ptr<ClientSession>& session) {
+    if (!session) {
+        return;
+    }
+    sessions_[session->getId()] = session;
+}
+
+void ClientRegistry::Remove(SessionId id) {
+    sessions_.erase(id);
+}
+
+void ClientRegistry::ClearAll() {
+    SessionsMap sessions;
+    sessions.swap(sessions_);
+
+    for (const auto& [id, session] : sessions) {
+        if (session) {
+            session->close();
+        }
+    }
+}
+
+size_t ClientRegistry::ActiveClientsCount() const {
+    return sessions_.size();
+}
+
+bool ClientRegistry::Contains(SessionId id) const {
+    return sessions_.contains(id);
+}
+
+}  // namespace server

@@ -120,7 +120,7 @@ message(STATUS "Boost include dirs: ${Boost_INCLUDE_DIRS}")
 # include директории Boost и линковку с нужными Boost библиотеками.
 add_library(deps_boost INTERFACE)
 target_link_libraries(deps_boost INTERFACE
-    #Boost::system 
+    #Boost::system
     Boost::headers
     Boost::filesystem
     Boost::thread
@@ -134,9 +134,6 @@ find_package(SQLite3 REQUIRED) # Ищем SQLite3 установленную н�
 # paths
 set(SERVER_SRC_DIR  "${CMAKE_CURRENT_SOURCE_DIR}/server/src")
 set(SERVER_TEST_DIR "${CMAKE_CURRENT_SOURCE_DIR}/server/tests")
-
-# network
-add_subdirectory(network)
 
 # server
 add_subdirectory(server)
@@ -196,6 +193,8 @@ add_subdirectory(client_lib)
 
 # database содержит add_test(), поэтому должен идти ПОСЛЕ enable_testing()
 add_subdirectory(database)
+
+add_subdirectory(network)
 
 # ============================================================
 # Тестирование (включаем CTest ДО всех подпроектов)

@@ -1,9 +1,9 @@
 #pragma once
 
 #include <boost/asio.hpp>
-#include <map>
 #include <vector>
 
+#include "ClientRegistry.h"
 #include "TcpSession.h"
 #include "Types.h"
 
@@ -23,6 +23,8 @@ public:
 
     void broadcast(const std::vector<uint8_t>& data);
 
+    size_t ActiveClientsCount() const;
+
 private:
     void doAccept();
     void removeSession(SessionId id);
@@ -31,7 +33,7 @@ private:
     tcp::acceptor acceptor_;
     SessionId nextSessionId_;
 
-    std::map<SessionId, std::shared_ptr<ClientSession>> sessions_;
+    ClientRegistry client_registry_;
 
     OnSessionConnectedCallback onConnected_;
     OnSessionDisconnectedCallback onDisconnected_;

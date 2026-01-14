@@ -1,5 +1,6 @@
 #include "TcpClient.h"
 
+#include <chrono>
 #include <iostream>
 
 namespace client {
@@ -72,7 +73,8 @@ void TcpClient::doRead() {
                 onDisconnected_();
             }
 
-            socket_.close();
+            boost::system::error_code ec;
+            socket_.close(ec);
 
             if (shouldReconnect_) {
                 scheduleReconnect();
