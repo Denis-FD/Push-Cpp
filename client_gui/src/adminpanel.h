@@ -21,6 +21,7 @@ private slots:
     void on_btnPushMessage_clicked();
 
 private:
+    void updateButtonState();
     Ui::AdminPanel* ui;
 };
 

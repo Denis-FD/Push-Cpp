@@ -2,10 +2,15 @@
 #define MAINWINDOW_H
 
 #include <QMainWindow>
+#include <QPushButton>
+#include <QSortFilterProxyModel>
+#include <QStandardItemModel>
+#include <QTableView>
 #include <QTimer>
 #include <memory.h>
 
 #include "adminpanel.h"
+#include "filters_dialog.h"
 #include "user_manager.h"
 
 QT_BEGIN_NAMESPACE
@@ -31,6 +36,8 @@ private slots:
     void on_btnDisconnect_clicked();
     void onPushMessage(const QString& message);
     void onPushNotification();
+    void on_pushButton_filters_clicked();
+    void onFilterChanged(const QString& filterText, int column, bool enabled);
 
 private:
     Ui::MainWindow* ui;
@@ -39,6 +46,9 @@ private:
     std::shared_ptr<client_lib::ClientApp> client_;
     std::unique_ptr<QTimer> notifyPushTimer_;
     int notifyCounter_ = 0;
+    QStandardItemModel* model_;
+    QSortFilterProxyModel* proxyModel_;
+    FiltersDialog* filters_dialog;
 
     void init();
     void setupAdminPanel();

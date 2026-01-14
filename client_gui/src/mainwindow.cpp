@@ -3,6 +3,29 @@
 #include <QDebug>
 #include <QMessageBox>
 #include <QRandomGenerator>
+#include <QSortFilterProxyModel>
+
+const static QColor ERROR_FOREGROUND = Qt::red;
+const static QColor ERROR_BACKGROUND = QColor(255, 200, 200);
+const static QColor WARNING_FOREGROUND = Qt::black;
+const static QColor WARNING_BACKGROUND = QColor(255, 255, 200);
+const static QColor INFO_FOREGROUND = Qt::blue;
+const static QColor INFO_BACKGROUND = QColor(255, 255, 255);
+const static QColor HIGHLIGHTED_ROW = QColor("grey");
+const static QColor HIGHLIGHTED_ROW_TEXT = Qt::white;
+
+const static QString NON_EXISTENT_VALUE = "^$";
+
+QMap<QString, QPair<QColor, QColor>> push_styles = {{"Error", {ERROR_FOREGROUND, ERROR_BACKGROUND}},
+                                                    {"Warning", {WARNING_FOREGROUND, WARNING_BACKGROUND}},
+                                                    {"Info", {INFO_FOREGROUND, INFO_BACKGROUND}}};
+
+static QColor ERROR_Foreground = Qt::red;
+static QColor ERROR_Background = QColor(255, 200, 200);
+static QColor WARNING_Foreground = Qt::black;
+static QColor WARNING_Background = QColor(255, 255, 200);
+static QColor INFO_Foreground = Qt::blue;
+static QColor INFO_Background = QColor(255, 255, 255);
 
 #include "auth.h"
 #include "client_lib.h"
@@ -17,8 +40,30 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
 }
 
 MainWindow::MainWindow(std::shared_ptr<client_lib::ClientApp> client, const user_manager::User user, QWidget* parent) :
-    QMainWindow(parent), ui(new Ui::MainWindow), client_(client), user_(user) {
+    QMainWindow(parent), ui(new Ui::MainWindow), user_(user), client_(client) {
     ui->setupUi(this);
+
+    model_ = new QStandardItemModel();
+    model_->setHorizontalHeaderLabels({"Время", "Приоритет", "Тип", "Текст"});
+
+    proxyModel_ = new QSortFilterProxyModel(this);
+    proxyModel_->setSourceModel(model_);
+
+    ui->qtv_push_list->setModel(proxyModel_);
+    ui->qtv_push_list->horizontalHeader()->setStretchLastSection(true);
+    ui->qtv_push_list->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    ui->qtv_push_list->setSelectionBehavior(QAbstractItemView::SelectRows);
+    ui->qtv_push_list->setSelectionMode(QAbstractItemView::SingleSelection);
+
+    QPalette push_list_palette = ui->qtv_push_list->palette();
+    push_list_palette.setColor(QPalette::Highlight, HIGHLIGHTED_ROW);
+    push_list_palette.setColor(QPalette::HighlightedText, HIGHLIGHTED_ROW_TEXT);
+    ui->qtv_push_list->setPalette(push_list_palette);
+
+    filters_dialog = new FiltersDialog(this);
+
+    connect(ui->pushButton_filters, &QPushButton::clicked, this, &MainWindow::on_pushButton_filters_clicked);
+    connect(filters_dialog, &FiltersDialog::filterChanged, this, &MainWindow::onFilterChanged);
 
     init();
 }
@@ -27,6 +72,8 @@ MainWindow::~MainWindow() {
     qDebug() << "MainWindow destructor";
 
     stopPushNotifications();
+
+    delete filters_dialog;
 
     delete ui;
 }
@@ -47,6 +94,36 @@ void MainWindow::init() {
 
     // TODO Заглушка
     startPushNotifications();
+}
+
+void MainWindow::onFilterChanged(const QString& filterText, int column, bool enabled) {
+    if (enabled && !filterText.isEmpty()) {
+        proxyModel_->setFilterKeyColumn(column);
+
+        if (filterText.contains('|')) {
+            QRegularExpression regExp(filterText);
+            proxyModel_->setFilterRegularExpression(regExp);
+        } else {
+            proxyModel_->setFilterFixedString(filterText);
+        }
+    } else {
+        proxyModel_->setFilterFixedString(NON_EXISTENT_VALUE);
+    }
+}
+
+void MainWindow::onFilterChanged(const QString& filterText, int column, bool enabled) {
+    if (enabled && !filterText.isEmpty()) {
+        proxyModel_->setFilterKeyColumn(column);
+
+        if (filterText.contains('|')) {
+            QRegularExpression regExp(filterText);
+            proxyModel_->setFilterRegularExpression(regExp);
+        } else {
+            proxyModel_->setFilterFixedString(filterText);
+        }
+    } else {
+        proxyModel_->setFilterFixedString("");
+    }
 }
 
 void MainWindow::setupAdminPanel() {
@@ -115,7 +192,7 @@ void MainWindow::pushMessage(const QString& message) {
     // TODO
     // client_->getCurrentUser()->sendPush(message.toStdString());
 
-    ui->listMessageWidget->addItem(message);
+    // ui->listMessageWidget->addItem(message);
 }
 
 void MainWindow::startPushNotifications() {
@@ -139,28 +216,54 @@ void MainWindow::stopPushNotifications() {
 void MainWindow::onPushNotification() {
     notifyCounter_++;
 
-    // Список возможных уведомлений
-    QStringList messages = {"Новое сообщение в чате",
-                            "Обновление системы доступно",
-                            "Новый пользователь онлайн",
-                            "Встреча запланирована на 15:00",
-                            "Проверьте вашу почту",
-                            "Система обновлена до версии 2.1",
-                            "Резервное копирование завершено",
-                            "Напоминание: совещание через 10 минут",
-                            "Получен новый файл",
-                            "Температура сервера в норме",
-                            "Обновление базы данных",
-                            "Новое уведомление от системы",
-                            "Пользователь Admin вошел в систему",
-                            "Завершена синхронизация данных",
-                            "Проверка безопасности пройдена"};
+    // Структура данных
+    // TODO: заменить типы данных
+    // QDateTime time ?
+    // enum PushTupe type ?
+    struct Message {
+        QString time;
+        QString priority;
+        QString type;
+        QString text;
+    };
 
-    int index = QRandomGenerator::global()->bounded(messages.size());
-    QString message = messages[index];
+    // Список тестовых сообщений
+    // TODO: после изменения Message нужно добавить преобразование типов в QString
+    QList<Message> new_messages = {{"10:30:15", "Normal", "Info", "Сервер запущен"},
+                                   {"11:45:20", "High", "Error", "Ошибка соединения"},
+                                   {"12:15:50", "Critical", "Warning", "Высокая нагрузка"},
+                                   {"12:22:42", "Normal", "Info", "Информационное сообщение"},
+                                   {"13:55:00", "Critical", "Warning", "Высокая нагрузка"},
+                                   {"14:08:10", "High", "Error", "Ошибка отправки сообщения"}};
 
-    ui->listMessageWidget->addItem(message);
+    int index = QRandomGenerator::global()->bounded(new_messages.size());
+    Message new_message = new_messages[index];
+
+    QList<QStandardItem*> row;
+
+    QStandardItem* timeItem = new QStandardItem(new_message.time);
+    QStandardItem* priorityItem = new QStandardItem(new_message.priority);
+    QStandardItem* typeItem = new QStandardItem(new_message.type);
+    QStandardItem* textItem = new QStandardItem(new_message.text);
+
+    if (auto it = push_styles.find(new_message.type); it != push_styles.end()) {
+        typeItem->setForeground(it->first);
+        QBrush bg(it->second);
+        for (auto* item : {timeItem, priorityItem, typeItem, textItem})
+            item->setBackground(bg);
+    }
+
+    row << timeItem << priorityItem << typeItem << textItem;
+
+    model_->appendRow(row);
+
+    ui->qtv_push_list->scrollToBottom();
 
     // Логируем
-    qDebug() << "Пуш-уведомление:" << message;
+    qDebug() << "Пуш-уведомление: " + new_message.time + " " + new_message.priority + " " + new_message.type + " " +
+                    new_message.text;
+}
+
+void MainWindow::on_pushButton_filters_clicked() {
+    filters_dialog->show();
 }

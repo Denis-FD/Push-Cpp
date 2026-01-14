@@ -21,6 +21,9 @@ set(CLIENT_GUI_SOURCES
         src/client_lib.h
         src/user_manager.h
         src/client_lib_stub.h
+        src/filters_dialog.h
+        src/filters_dialog.cpp
+        ui/filters_dialog.ui
 )
 
 add_executable(client_gui

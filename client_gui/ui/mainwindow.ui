@@ -6,8 +6,8 @@
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>800</width>
-    <height>600</height>
+    <width>1009</width>
+    <height>894</height>
    </rect>
   </property>
   <property name="minimumSize">
@@ -235,14 +235,11 @@
             <item>
              <layout class="QHBoxLayout" name="HLFilterContainer">
               <item>
-               <widget class="QLabel" name="label">
+               <widget class="QPushButton" name="pushButton_filters">
                 <property name="text">
-                 <string>Отображать сообщения с типом:</string>
+                 <string>Фильтры</string>
                 </property>
                </widget>
-              </item>
-              <item>
-               <widget class="QComboBox" name="comboBox"/>
               </item>
               <item>
                <spacer name="horizontalSpacer_3">
@@ -260,7 +257,7 @@
              </layout>
             </item>
             <item>
-             <widget class="QListWidget" name="listMessageWidget"/>
+             <widget class="QTableView" name="qtv_push_list"/>
             </item>
            </layout>
           </widget>
@@ -277,8 +274,8 @@
     <rect>
      <x>0</x>
      <y>0</y>
-     <width>800</width>
-     <height>22</height>
+     <width>1009</width>
+     <height>21</height>
     </rect>
    </property>
   </widget>
