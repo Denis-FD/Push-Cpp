@@ -1,9 +1,16 @@
 #pragma once
 
+#include <memory>
 #include <string>
 
 namespace hasher {
-std::string HashSHA256(const std::string& source_str, const std::string& salt);
+enum class HasherType { PASSWORD, ANOTHER };
 
-std::string MurmurHash(const std::string& source_str, const std::string& seed_str);
+class IHasher {
+public:
+    virtual ~IHasher() = default;
+    virtual std::string Hash(const std::string& source_str) const = 0;
+};
+
+std::unique_ptr<IHasher> MakeHasher(HasherType type);
 }  // namespace hasher

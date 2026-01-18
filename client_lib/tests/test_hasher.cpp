@@ -1,5 +1,5 @@
-#include <functional>
 #include <gtest/gtest.h>
+#include <iostream>
 #include <unordered_set>
 #include <vector>
 
@@ -10,10 +10,11 @@ using namespace std::literals;
 
 // checks the sha-256 algorithm for stability
 bool TestSHA256Stability() {
-    const std::string HELLO_WORLS_SHA256_HASH = "b94d27b9934d3e08a52e52d7da7dabfac484efe37a5380ee9088f7ace2efcde9"s;
+    const std::string HELLO_WORLD_SHA256_HASH = "2c9dace5f8f44ae08eff0fd45c71b19fff3764e16ed950368abe1f5bd737ef1c"s;
     const std::string PASSWORD = "hello world"s;
 
-    return HELLO_WORLS_SHA256_HASH == HashSHA256(PASSWORD, ""s);
+    auto hasher_sha256 = MakeHasher(HasherType::PASSWORD);
+    return HELLO_WORLD_SHA256_HASH == hasher_sha256->Hash(PASSWORD);
 }
 
 // generates a vector of words whose length is equal to size
@@ -50,8 +51,7 @@ std::vector<std::string> GenerateWords(const std::string& alphabet, uint32_t siz
     return res_words;
 }
 
-bool TestCollisions(const std::function<std::string(const std::string&, const std::string&)>& hasher,
-                    const std::string& salt) {
+bool TestCollisions(std::unique_ptr<IHasher> hasher) {
     const size_t PAS_SIZE = 8;
     const size_t PAS_COUNT = 1e5;
     const size_t LETTER_COUNT = 26;
@@ -68,7 +68,7 @@ bool TestCollisions(const std::function<std::string(const std::string&, const st
     hashes.reserve(PAS_COUNT);
 
     for (size_t i = 0; i < PAS_COUNT; ++i) {
-        hashes.emplace(hasher(passwords[i], salt));
+        hashes.emplace(hasher->Hash(passwords[i]));
     }
 
     return passwords.size() == hashes.size();
@@ -79,14 +79,34 @@ TEST(ClientLibTest, HasherSHA256Stability) {
 }
 
 TEST(ClientLibTest, TestHasherCollisions) {
-    const std::string salt = "12345"s;
-    const std::string seed = "12345"s;
-    ASSERT_TRUE(TestCollisions(HashSHA256, salt));
-    ASSERT_TRUE(TestCollisions(MurmurHash, seed));
+    auto hasher_sha256 = MakeHasher(HasherType::PASSWORD);
+    ASSERT_TRUE(TestCollisions(std::move(hasher_sha256)));
+
+    auto hasher_murmur = MakeHasher(HasherType::ANOTHER);
+    ASSERT_TRUE(TestCollisions(std::move(hasher_murmur)));
 }
 
 int main(int argc, char** argv) {
     ::testing::InitGoogleTest(&argc, argv);
 
-    return RUN_ALL_TESTS();
+    int tests_res = RUN_ALL_TESTS();
+
+    auto sha256_hasher = MakeHasher(HasherType::PASSWORD);
+    auto mummur_hasher = MakeHasher(HasherType::ANOTHER);
+    std::string password;
+
+    std::cout << "\nEnter a password or \"exit\": "s;
+    while (std::getline(std::cin, password)) {
+        if (password == "exit"s) {
+            break;
+        }
+
+        std::string sha256_hash = sha256_hasher->Hash(password);
+        std::cout << "SHA-256 hash = "s << sha256_hash << std::endl;
+
+        std::string murmur_hash = mummur_hasher->Hash(password);
+        std::cout << "Murmur3 hash = "s << murmur_hash << std::endl;
+
+        std::cout << "\nEnter a password or \"exit\": "s;
+    }
 }
