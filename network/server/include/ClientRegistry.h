@@ -1,6 +1,8 @@
 #pragma once
 
 #include <memory>
+#include <mutex>
+#include <shared_mutex>
 #include <unordered_map>
 
 #include "TcpSession.h"
@@ -9,7 +11,6 @@
 namespace server {
 
 // TODO:
-// Доработать класс для многопоточности: доступ к сессиям, закрытие сессий, уничтожение реестра
 // Подумать про RAII (деструктор): закрывать/проверять сессии при уничтожении реестра
 class ClientRegistry {
 public:
@@ -31,6 +32,7 @@ private:
     using SessionsMap = std::unordered_map<SessionId, std::shared_ptr<ClientSession>>;
 
     SessionsMap sessions_;
+    mutable std::shared_mutex mtx_;
 };
 
 }  // namespace server

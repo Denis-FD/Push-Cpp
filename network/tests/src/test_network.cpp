@@ -3,6 +3,7 @@
 #include <boost/asio.hpp>
 #include <thread>
 
+#include "ClientRegistry.h"
 #include "TcpClient.h"
 #include "TcpServer.h"
 
@@ -104,4 +105,64 @@ TEST(ClientRegistry, ConnectingClientsToServer) {
     server_ioc.stop();
     client_thread.join();
     server_thread.join();
+}
+
+TEST(ClientRegistryTest, WritingRace) {
+    server::ClientRegistry cl_registry;
+
+    server::SessionId id = 666;
+    boost::asio::io_context io_context;
+    server::tcp::socket socket(io_context);
+    auto session = std::make_shared<server::ClientSession>(std::move(socket), id);
+
+    std::thread t1([&cl_registry, &session]() {
+        for (int i = 0; i < 10; ++i) {
+            cl_registry.Add(session);
+        }
+    });
+
+    std::thread t2([&cl_registry, &session]() {
+        for (int i = 0; i < 10; ++i) {
+            cl_registry.Add(session);
+        }
+    });
+
+    t1.join();
+    t2.join();
+
+    ASSERT_TRUE(cl_registry.Contains(id));
+    ASSERT_EQ(cl_registry.ActiveClientsCount(), 1);
+}
+
+TEST(ClientRegistryTest, CorrectAddRemove) {
+    server::ClientRegistry cl_registry;
+
+    boost::asio::io_context io_context;
+
+    const int count = 10;
+
+    for (int i = 0; i < count; ++i) {
+        server::tcp::socket socket(io_context);
+        auto session = std::make_shared<server::ClientSession>(std::move(socket), i);
+        cl_registry.Add(session);
+    }
+
+    std::thread t1([&cl_registry]() {
+        for (int i = 0; i < count; ++i) {
+            cl_registry.Remove(i);
+        }
+    });
+
+    std::thread t2([&cl_registry, &io_context]() {
+        for (int i = count; i < 2 * count; ++i) {
+            server::tcp::socket socket(io_context);
+            auto session = std::make_shared<server::ClientSession>(std::move(socket), i);
+            cl_registry.Add(session);
+        }
+    });
+
+    t1.join();
+    t2.join();
+
+    ASSERT_EQ(cl_registry.ActiveClientsCount(), count);
 }
