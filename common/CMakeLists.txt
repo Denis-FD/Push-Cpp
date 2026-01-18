@@ -4,9 +4,9 @@ project(common LANGUAGES CXX)
 
 add_library(push_common
     push/push.h
-    push/serialization/push_serializer.h
-    push/serialization/binary_push_serializer.h
-    push/serialization/binary_push_serializer.cpp
+    serialization/push_serializer.h
+    serialization/binary_push_serializer.h
+    serialization/binary_push_serializer.cpp
 )
 
 target_include_directories(push_common PUBLIC 
