@@ -32,6 +32,8 @@ add_executable(database_tests
     tests/test_db_011.h
     tests/test_db_012.cpp
     tests/test_db_012.h
+	tests/test_db_013.cpp
+    tests/test_db_013.h	
     src/sqlite_db.cpp
     src/main.cpp
 )

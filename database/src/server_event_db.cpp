@@ -39,6 +39,28 @@ std::string GetCurrentTime() {
     return ss.str();
 }
 
+/*
+ * Creates SQLite trigger that updates users.last_seen
+ * when user connects or reconnects
+ */
+bool CreateLastSeenTrigger(sqlite_db::Database& db) {
+    const std::string sql = R"(
+        CREATE TRIGGER IF NOT EXISTS trg_update_user_last_seen
+        AFTER INSERT ON ServerEvents
+        FOR EACH ROW
+        WHEN
+            NEW.owner_type = 1
+            AND NEW.event_type IN (0, 3)
+        BEGIN
+            UPDATE users
+            SET last_seen = NEW.timestamp
+            WHERE id = NEW.owner_id;
+        END;
+    )";
+
+    return db.ExecuteNonQuery(sql);
+}
+
 }  // namespace
 
 /* =========================
@@ -47,7 +69,7 @@ std::string GetCurrentTime() {
 ServerEventDAO::ServerEventDAO(sqlite_db::Database& db) : db_(db) {}
 
 /* =========================
- * Init table
+ * Init table + trigger
  * ========================= */
 bool ServerEventDAO::InitTable() {
     db_.ExecuteNonQuery("DROP TABLE IF EXISTS ServerEvents;");
@@ -71,7 +93,11 @@ bool ServerEventDAO::InitTable() {
         COL_DESCRIPTION,
         COL_TIMESTAMP);
 
-    return db_.ExecuteNonQuery(sql);
+    if (!db_.ExecuteNonQuery(sql))
+        return false;
+
+    // Create trigger for automatic users.last_seen update
+    return CreateLastSeenTrigger(db_);
 }
 
 /* =========================
