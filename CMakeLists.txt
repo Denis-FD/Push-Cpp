@@ -196,6 +196,10 @@ add_subdirectory(database)
 
 add_subdirectory(network)
 
+add_subdirectory(common)
+
+add_subdirectory(push_generator)
+
 # ============================================================
 # Тестирование (включаем CTest ДО всех подпроектов)
 # ============================================================
