@@ -12,4 +12,15 @@ target_link_libraries(test_network PRIVATE
     GTest::gtest_main
 )
 
+add_executable(test_protocol
+    src/test_protocol.cpp 
+)
+
+target_link_libraries(test_protocol PRIVATE
+    protocol_lib
+    GTest::gtest
+    GTest::gtest_main
+)
+
 add_test(NAME test_network COMMAND test_network)
+add_test(NAME test_protocol COMMAND test_protocol)
