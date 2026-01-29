@@ -1,206 +1,230 @@
-// client_lib.cpp
-
 #include "client_lib.h"
+
+#include <format>
+
+#include "serialization/binary_push_serializer.h"
 
 namespace client_lib {
 
-// User client class
-class UserClient : public IPushClient {
-public:
-    UserClient(boost::asio::io_context& ioContext, std::shared_ptr<IClientEventHandler> handler);
-
-    void startRead() override;
-
-    void sendMessage(const std::string& payload) override;
-    void sendPush(const std::string& payload) override;
-
-    ClientType getRole() override;
-
-private:
-    // void onRead(...); - read smth
-
-    boost::asio::io_context& ioContext_;
-    tcp::socket socket_;
-    std::shared_ptr<IClientEventHandler> handler_;
-    std::array<char, 1024> buffer_;
-};
-
-// TODO (i.khomich): analyze & possibly refactor the logic
-// Admin client class
-class AdminClient : public UserClient {
-public:
-    AdminClient(boost::asio::io_context& ioContext, std::shared_ptr<IClientEventHandler> handler) :
-        UserClient(ioContext, handler) {}
-
-    void sendPush(const std::string& payload) override;
-
-    ClientType getRole() override;
-};
-
-std::string_view clientTypeToString(ClientType client_type) {
+std::string_view clientTypeToString(ClientRole client_type) {
     switch (client_type) {
-        case ClientType::Admin:
+        case ClientRole::Admin:
             return "admin";
-        case ClientType::User:
+        case ClientRole::User:
             return "user";
-        case ClientType::Unknown:
         default:
             return "unknown";
     }
 }
 
-ClientType stringToClientType(std::string_view client_type_str) {
+std::optional<ClientRole> stringToClientType(std::string_view client_type_str) {
     // TODO: case-insensitive version
     if (client_type_str == "admin") {
-        return ClientType::Admin;
+        return ClientRole::Admin;
     }
     if (client_type_str == "user") {
-        return ClientType::User;
+        return ClientRole::User;
     }
-    return ClientType::Unknown;
+    return std::nullopt;
 }
 
-UserClient::UserClient(boost::asio::io_context& ioContext, std::shared_ptr<IClientEventHandler> handler) :
-    ioContext_(ioContext), socket_(ioContext), handler_(handler) {}
-
-void UserClient::startRead() {
-    socket_.async_read_some(boost::asio::buffer(buffer_), [this](boost::system::error_code ec, std::size_t length) {
-        if (!ec) {
-            std::string message(buffer_.data(), length);
-            handler_->onPushMessage(message);
-
-            startRead();
-        } else {
-            handler_->onError(ec.message());
-        }
-    });
-}
-
-void UserClient::sendMessage(const std::string& payload) {
-    boost::asio::async_write(socket_,
-                             boost::asio::buffer(payload),
-                             [this](const boost::system::error_code& ec, std::size_t) {
-                                 if (ec) {
-                                     handler_->onError(ec.message());
-                                 }
-                             });
-}
-
-void UserClient::sendPush(const std::string& payload) {
-    handler_->onError("User client doesn't support sendPush");
-}
-
-ClientType UserClient::getRole() {
-    return ClientType::User;
-}
-
-void AdminClient::sendPush(const std::string& payload) {
-    sendMessage("PUSH" + payload);
-}
-
-ClientType AdminClient::getRole() {
-    return ClientType::Admin;
-}
-
-std::optional<ClientType> authorizeClient(std::string_view username, std::string_view password) {
-    std::optional<ClientType> result;
-
+// function stub for authorization
+std::optional<AuthData> authorizeClient(std::string_view username, std::string_view password) {
     if (username == ADMIN_TEST_LOGIN && password == ADMIN_TEST_PASSWORD) {
-        return ClientType::Admin;
+        return AuthData{"123456", ClientRole::Admin, 123};
     }
 
     if (username == USER_TEST_LOGIN && password == USER_TEST_PASSWORD) {
-        return ClientType::User;
+        return AuthData{"123456", ClientRole::User, 123};
     }
 
-    return result;
+    return std::nullopt;
 }
 
-// TODO (i.khomich): цикл ввода-вывода имеется ввиду цикл обмена данными между клиентом и сервером,
-// то есть процесс получения пушей, переподключение в случае разрыва связи
-// fix this
-void userInputLoop(IPushClient& client) {
-    std::string input;
+// ************************ ClientApp Methods *********************************
 
-    while (true) {
-        std::cout << "> ";
-        std::getline(std::cin, input);
-
-        if (input == "exit") {
-            break;
-        }
-
-        if (input.size() != 0) {
-            std::cout << "You are in userLoop, type \"exit\" to quit" << std::endl;
-        }
-    }
+ClientApp::ClientApp(std::shared_ptr<IClientEventHandler> handler) :
+    handler_(handler), tcp_client_(std::make_unique<client::TcpClient>(io_context_)),
+    protocol_(std::make_unique<protocol::ProtocolAdapter>(std::make_unique<BinaryPushSerializer>())) {
+    setTcpEventHandlers();
 }
 
-std::unique_ptr<IPushClient> UserClientFactory::createUser(boost::asio::io_context& ioContext,
-                                                           std::shared_ptr<IClientEventHandler> handler,
-                                                           const AuthResponse& userdata) {
-    if (userdata.role == ClientType::Admin) {
-        return std::make_unique<AdminClient>(ioContext, handler);
-    } else if (userdata.role == ClientType::User) {
-        return std::make_unique<UserClient>(ioContext, handler);
-    } else {
-        throw std::invalid_argument("Unknown role");
+ClientApp::~ClientApp() {
+    stopClientLoop();
+}
+
+void ClientApp::configure(std::string host, std::string port) {
+    host_ = std::move(host);
+    port_ = std::move(port);
+}
+
+// run client loop
+void ClientApp::runClientAppLoop() {
+    if (!io_thread_) {
+        io_thread_ = std::make_unique<std::jthread>([this]() {
+            work_guard_ = std::make_unique<GuardType>(boost::asio::make_work_guard(io_context_));
+            if (io_context_.stopped()) {
+                io_context_.restart();
+            }
+            io_context_.run();
+        });
     }
 }
 
-void ClientApp::connect(const std::string& host, int port) {
-    if (connected_) {
+// stop client loop
+void ClientApp::stopClientLoop() {
+    if (io_thread_) {
+        work_guard_->reset();
+        disconnect();
+        io_context_.stop();
+        io_thread_->join();
+        io_thread_.reset();
+    }
+}
+
+void ClientApp::connect() {
+    if (isConnected()) {
         handler_->onError("Already connected");
         return;
     }
 
-    tcp::resolver resolver(*ioContext_);
-    auto endpoints = resolver.resolve(host, std::to_string(port));
-
-    boost::asio::async_connect(socket_, endpoints, [this](const boost::system::error_code& ec, const tcp::endpoint&) {
-        if (!ec) {
-            handler_->onConnectionStatusChanged(true);
-            connected_ = true;
-        } else {
-            handler_->onError(ec.message());
-        }
-    });
-}
-
-void ClientApp::disconnect() {
-    if (connected_) {
-        boost::system::error_code ec;
-        socket_.shutdown(tcp::socket::shutdown_both, ec);
-        socket_.close(ec);
-        connected_ = false;
-        handler_->onConnectionStatusChanged(false);
+    if (configureTcpClient()) {  // set connection params for tcp client
+        tcp_client_->connect();
     }
 }
 
-std::optional<ClientType> ClientApp::login(const std::string& login, const std::string& password) {
+void ClientApp::disconnect() {
+    if (isConnected()) {
+        tcp_client_->close();
+        user_data_.reset();
+    }
+}
+
+std::optional<ClientRole> ClientApp::login(const std::string& login, const std::string& password) {
+    if (!isConnected()) {
+        handler_->onError("First you need to connect to the server");
+        return std::nullopt;
+    }
+
     try {
-        auto userdata = requestRoleFromServer(login, password);
+        user_data_ = requestRoleFromServer(login, password);
 
-        currentUser_ = UserClientFactory::createUser(*ioContext_, handler_, userdata);
+        if (!user_data_) {
+            return std::nullopt;
+        }
 
-        return userdata.role;
+        return user_data_->role;
     } catch (const std::exception& e) {
-        std::cerr << "Login failed: " << e.what() << std::endl;
+        handler_->onError(std::string("Login failed: ") + e.what());
         return std::nullopt;
     }
 }
 
-IPushClient* ClientApp::getCurrentUser() {
-    if (currentUser_) {
-        return currentUser_.get();
+bool ClientApp::canSend() const {
+    return user_data_.has_value() && user_data_->role == ClientRole::Admin;
+}
+
+// only for admin
+void ClientApp::sendMessage(uint32_t id, const Push& push) {
+    if (!isConnected()) {
+        handler_->onError("First you need to connect to the server");
+        return;
+    }
+
+    if (canSend()) {
+        auto frame = protocol_->SerializeToFrame(push, id, protocol::MessageType::Push);
+
+        tcp_client_->asyncSend(frame);
     } else {
-        return nullptr;
+        handler_->onError("Only administrator can send messages");
     }
 }
 
-AuthResponse ClientApp::requestRoleFromServer(const std::string& login, const std::string& password) {
+std::optional<ClientRole> ClientApp::getRole() const {
+    if (user_data_) {
+        return user_data_->role;
+    }
+
+    return std::nullopt;
+}
+
+// return connection info of server in format "host:port"
+std::string ClientApp::connectionInfo() const {
+    std::string connection_info = std::format("{}:{}", host_, port_);
+    return connection_info;
+}
+
+void ClientApp::onDataReceived(const std::vector<uint8_t>& data) {
+    if (auto message = protocol_->Feed(data); message.has_value()) {
+        switch (message->type) {
+            case protocol::MessageType::Push:
+                if (message->push) {
+                    handler_->onPushReceived(message->id, message->push.value());
+                }
+                break;
+            case protocol::MessageType::Accepted:
+                handler_->onAcceptPush(message->id);
+                break;
+            case protocol::MessageType::Error:
+                handler_->onError("Server error");
+                break;
+            default:
+                handler_->onError("Unknown type of message");
+        }
+    }
+}
+
+bool ClientApp::isConnected() const {
+    return tcp_client_->isConnected();
+}
+
+std::optional<AuthData> ClientApp::requestRoleFromServer(const std::string& login, const std::string& password) {
     // TODO: implement request to server
-    return AuthResponse{"123456", ClientType::User, 123};
+    // authentication stub
+    //std::string auth_query = std::format("AUTH:{}:{}", login, password);
+    //std::vector<uint8_t> auth_data(auth_query.begin(), auth_query.end());
+
+    //tcp_client_->asyncSend(auth_data);
+
+    return authorizeClient(login, password);
+}
+
+// set host an port for tcp connection in tcp client
+bool ClientApp::configureTcpClient() {
+    if (host_.empty() || port_.empty()) {
+        handler_->onError("Connection params doesn't set");
+        return false;
+    }
+
+    tcp_client_->setEndpoint(host_, port_);
+    return true;
+}
+
+// set tcp client event handlers
+void ClientApp::setTcpEventHandlers() {
+    tcp_client_->setOnConnected([this]() {
+        handler_->onConnected();
+    });
+
+    tcp_client_->setOnDisconnected([this]() {
+        handler_->onDisconnected();
+    });
+
+    tcp_client_->setOnReconnect([this]() {
+        handler_->onReconnect();
+    });
+
+    tcp_client_->setOnDataReceived([this](const std::vector<uint8_t>& data) {
+        onDataReceived(data);
+    });
+
+    tcp_client_->setOnDataSend([this](size_t length) {
+        handler_->onDataSend(length);
+    });
+
+    tcp_client_->setOnError([this](const std::string& error) {
+        handler_->onError(error);
+    });
 }
 
 }  // namespace client_lib

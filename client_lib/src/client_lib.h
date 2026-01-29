@@ -1,103 +1,114 @@
-// client_lib.h
-// TODO (i.khomich): discuss with the team file storing logic - separate headers from src or not
-
 #pragma once
 
-#include <array>
-#include <boost/asio.hpp>
-#include <iostream>
-#include <memory>
 #include <optional>
 #include <stdexcept>
-#include <string>
-#include <string_view>
+#include <thread>
+
+#include "TcpClient.h"
+#include "protocol.h"
 
 namespace client_lib {
 
-namespace net = boost::asio;
-
-using tcp = net::ip::tcp;
+using namespace client;
 
 const std::string ADMIN_TEST_LOGIN = "admin";
-const std::string ADMIN_TEST_PASSWORD = "admin_pass";
+const std::string ADMIN_TEST_PASSWORD = "admin";
 const std::string USER_TEST_LOGIN = "user";
-const std::string USER_TEST_PASSWORD = "user_pass";
+const std::string USER_TEST_PASSWORD = "user";
 
-// TODO (i.khomich): figure out whether we need this and in what form if yes
-enum ClientType { Unknown, Admin, User };
+enum class ClientRole { Admin, User };
 
-std::string_view clientTypeToString(ClientType client_type);
+struct AuthData {
+    std::string token;
+    ClientRole role;
+    int user_id;
+};
 
-ClientType stringToClientType(std::string_view client_type_str);
-
-// Interface for push message handler
+// interface to handle client events
 class IClientEventHandler {
 public:
     virtual ~IClientEventHandler() = default;
 
-    // handle push messages
-    virtual void onPushMessage(const std::string& message) = 0;
+    // handle received push
+    virtual void onPushReceived(uint32_t id, const Push& push) = 0;
+    // handle accepted push by server
+    virtual void onAcceptPush(uint32_t id) = 0;
 
-    // handle connection status changed
-    virtual void onConnectionStatusChanged(bool connected) = 0;
-
+    // handle connection on
+    virtual void onConnected() = 0;
+    // handle disconnection
+    virtual void onDisconnected() = 0;
+    // handle reconnecting
+    virtual void onReconnect() = 0;
+    // handle sent data
+    virtual void onDataSend(std::size_t) = 0;
     // handle errors
     virtual void onError(const std::string& error) = 0;
 };
 
-// TODO (i.khomich): "интерфейс не должен диктовать детали реализации" fix this
-// Interface client class
-class IPushClient : public std::enable_shared_from_this<IPushClient> {
-public:
-    virtual ~IPushClient() = default;
+std::string_view clientTypeToString(ClientRole client_type);
 
-    virtual void startRead() = 0;
+std::optional<ClientRole> stringToClientType(std::string_view client_type_str);
 
-    virtual void sendMessage(const std::string& payload) = 0;
-    virtual void sendPush(const std::string& payload) = 0;
-
-    virtual ClientType getRole() = 0;
-};
-
-std::optional<ClientType> authorizeClient(std::string_view username, std::string_view password);
-
-// Base for User input loop
-void userInputLoop(IPushClient& client);
-
-struct AuthResponse {
-    std::string token;
-    ClientType role;
-    int user_id;
-};
-
-class UserClientFactory {
-public:
-    static std::unique_ptr<IPushClient> createUser(boost::asio::io_context& ioContext,
-                                                   std::shared_ptr<IClientEventHandler> handler,
-                                                   const AuthResponse& userdata);
-};
+std::optional<AuthData> authorizeClient(std::string_view username, std::string_view password);
 
 class ClientApp {
 public:
-    ClientApp(std::shared_ptr<IClientEventHandler> handler) :
-        ioContext_(std::make_unique<boost::asio::io_context>()), socket_(*ioContext_), handler_(handler) {}
+    using GuardType = boost::asio::executor_work_guard<boost::asio::io_context::executor_type>;
 
-    void connect(const std::string& host, int port);
+    explicit ClientApp(std::shared_ptr<IClientEventHandler> handler);
+
+    ~ClientApp();
+    // connection params: host and port
+    void configure(std::string host, std::string port);
+
+    // run client loop
+    void runClientAppLoop();
+    // stop client loop
+    void stopClientLoop();
+
+    void connect();
+
     void disconnect();
 
-    std::optional<ClientType> login(const std::string& login, const std::string& password);
+    std::optional<ClientRole> login(const std::string& login, const std::string& password);
+    // check if the client can send the message to the server.
+    [[nodiscard]] bool canSend() const;
 
-    IPushClient* getCurrentUser();
+    void sendMessage(uint32_t id, const Push& push);  // only for admin
+
+    [[nodiscard]] std::optional<ClientRole> getRole() const;
+    // return connection info of server in format "host:port"
+    [[nodiscard]] std::string connectionInfo() const;
 
 private:
-    std::unique_ptr<boost::asio::io_context> ioContext_;
-    tcp::socket socket_;
-    std::unique_ptr<IPushClient> currentUser_;
+    boost::asio::io_context io_context_{};
     std::shared_ptr<IClientEventHandler> handler_;
-    bool connected_ = false;
 
+    std::unique_ptr<client::TcpClient> tcp_client_;
+
+    std::unique_ptr<GuardType> work_guard_;
+
+    std::unique_ptr<protocol::ProtocolAdapter> protocol_;
+
+    std::string host_;
+    std::string port_;
+
+    std::optional<AuthData> user_data_;
+
+    std::unique_ptr<std::jthread> io_thread_;
+
+private:
+    // handle received data
+    void onDataReceived(const std::vector<uint8_t>& data);
+
+    bool isConnected() const;
     // Request role from server
-    AuthResponse requestRoleFromServer(const std::string& login, const std::string& password);
+    std::optional<AuthData> requestRoleFromServer(const std::string& login, const std::string& password);
+    // set host an port for tcp connnection in tcp client
+    bool configureTcpClient();
+    // set tcp client event handlers
+    void setTcpEventHandlers();
 };
 
 }  // namespace client_lib

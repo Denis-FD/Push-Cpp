@@ -18,7 +18,7 @@ void AdminPushGenerator::SendAuthIfNeeded() {
                   "AUTH|" + login_ + "|" + password_};
 
     auto bytes = serializer_.Serialize(authPush);
-    client_.asyncSend(std::string(bytes.begin(), bytes.end()));
+    client_.asyncSend(bytes);
 
     std::cout << "[ADMIN] Authorization sent\n";
 

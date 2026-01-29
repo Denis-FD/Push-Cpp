@@ -19,7 +19,9 @@ int main() {
 
         std::signal(SIGINT, signalHandler);
 
-        client::TcpClient client(io_context, "localhost", "8080");
+        client::TcpClient client(io_context);
+
+        client.setEndpoint("localhost", "8080");
 
         client.setOnConnected([]() {
             std::cout << "[App] Successfully connected to server" << std::endl;

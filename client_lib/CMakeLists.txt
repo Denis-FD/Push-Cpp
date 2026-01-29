@@ -13,7 +13,6 @@ target_sources(client_lib
     PRIVATE
         src/client_lib.cpp
         src/client_lib.h
- 
 )
 
 # Заголовки доступны всем, кто линкуется к client_lib
@@ -28,7 +27,8 @@ target_include_directories(client_lib
 # PUBLIC — потому что заголовки client_lib.h используют Boost
 target_link_libraries(client_lib
     PUBLIC
-        deps_boost
+        network_client_lib
+        protocol_lib
 )
 
 # ============================================================
@@ -50,6 +50,11 @@ target_link_libraries(client_lib_test
 # Регистрируем тест для CTest
 add_test(NAME client_lib_test COMMAND client_lib_test)
 
+# ============================================================
+# Демо client_lib
+# ============================================================
 
-
-
+option(CLIENT_LIB_BUILD_EXAMPLES "Build client_lib examples" OFF)
+if(CLIENT_LIB_BUILD_EXAMPLES)
+  add_subdirectory(examples)
+endif()

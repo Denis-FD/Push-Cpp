@@ -1,6 +1,5 @@
 #include <boost/asio.hpp>
 #include <iostream>
-#include <memory>
 
 #include "TcpClient.h"
 #include "admin_push_generator.h"
@@ -20,7 +19,8 @@ private:
 int main() {
     boost::asio::io_context io;
 
-    client::TcpClient client(io, "127.0.0.1", "8080");
+    client::TcpClient client(io);
+    client.setEndpoint("127.0.0.1", "8080");
     client.connect();
 
     std::unique_ptr<PushGenerator> generator;

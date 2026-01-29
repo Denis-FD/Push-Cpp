@@ -25,7 +25,7 @@ void PushGenerator::Run() {
         Push push = GeneratePush();
         auto bytes = serializer_.Serialize(push);
 
-        client_.asyncSend(std::string(bytes.begin(), bytes.end()));
+        client_.asyncSend(bytes);
 
         std::this_thread::sleep_for(std::chrono::seconds(2));
     }

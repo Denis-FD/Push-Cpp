@@ -33,7 +33,8 @@ TEST(Broadcast, ReceiveMessage) {
     // 02. Add Client
     net::io_context client_ioc;
     std::string last_msg;
-    client::TcpClient client(client_ioc, test_cfg::host, test_cfg::port_str);
+    client::TcpClient client(client_ioc);
+    client.setEndpoint(test_cfg::host, test_cfg::port_str);
     client.setOnDataReceived([&](const std::vector<uint8_t>& data) {
         last_msg.assign(data.begin(), data.end());
     });
@@ -74,7 +75,8 @@ TEST(ClientRegistry, ConnectingClientsToServer) {
 
     // 02. Add Client
     net::io_context client_ioc;
-    client::TcpClient c1(client_ioc, test_cfg::host, test_cfg::port_str);
+    client::TcpClient c1(client_ioc);
+    c1.setEndpoint(test_cfg::host, test_cfg::port_str);
     c1.connect();
     std::thread client_thread([&] {
         client_ioc.run();
@@ -83,9 +85,11 @@ TEST(ClientRegistry, ConnectingClientsToServer) {
     EXPECT_EQ(server.ActiveClientsCount(), 1u);
 
     // 02. Add Another Clients
-    client::TcpClient c2(client_ioc, test_cfg::host, test_cfg::port_str);
+    client::TcpClient c2(client_ioc);
+    c2.setEndpoint(test_cfg::host, test_cfg::port_str);
     c2.connect();
-    client::TcpClient c3(client_ioc, test_cfg::host, test_cfg::port_str);
+    client::TcpClient c3(client_ioc);
+    c3.setEndpoint(test_cfg::host, test_cfg::port_str);
     c3.connect();
     Wait();
     EXPECT_EQ(server.ActiveClientsCount(), 3u);
